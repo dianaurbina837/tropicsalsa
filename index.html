@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -99,7 +100,48 @@ footer {
     font-size: 12px;
     color: #777;
 }
+
+.privacidad {
+    background: white;
+    border: 1px solid #E5DED3;
+    border-radius: 15px;
+    padding: 18px;
+    margin-top: 25px;
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+.acciones {
+    display: flex;
+    gap: 10px;
+    justify-content: center;
+}
+
+.acciones button {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #2A4B2C;
+    border-radius: 8px;
+    cursor: pointer;
+    font-weight: bold;
+    background: white;
+    color: #2A4B2C;
+}
+
+.configurar {
+    background: none;
+    border: none;
+    color: #2A4B2C;
+    text-decoration: underline;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+[hidden] {
+    display: none !important;
+}
 </style>
+
 </head>
 
 <body>
@@ -146,12 +188,13 @@ footer {
     </div>
 
     <a class="boton"
+       id="descargarApp"
        href="https://github.com/dianaurbina837/tropicsalsa/releases/download/v1.0.0/TropicSalsa.apk">
         ⬇ Descargar aplicación Android
     </a>
 
     <p class="info">
-        Versión 1.0.0 · 27.8 MB · Gratuita
+        Versión 1.0.0 · Gratuita
     </p>
 
     <p class="info">
@@ -164,12 +207,193 @@ footer {
         protecciones de seguridad de Android.
     </p>
 
+    <section class="privacidad" id="avisoPrivacidad" hidden>
+
+        <strong>Preferencias de privacidad</strong>
+
+        <p>
+            Utilizamos Google Analytics, con tu permiso,
+            para conocer las visitas y los clics de
+            descarga de nuestra aplicación.
+            Google puede utilizar cookies e identificadores
+            para generar estas estadísticas.
+        </p>
+
+        <p>
+            Puedes aceptar o rechazar la medición.
+            Tu decisión no afecta la descarga.
+        </p>
+
+        <p>
+            <a href="https://policies.google.com/privacy?hl=es"
+               target="_blank"
+               rel="noopener noreferrer">
+                Política de privacidad de Google
+            </a>
+        </p>
+
+        <div class="acciones">
+            <button id="aceptar">
+                Aceptar
+            </button>
+
+            <button id="rechazar">
+                Rechazar
+            </button>
+        </div>
+
+    </section>
+
     <footer>
         © 2026 TropicSalsa<br>
         Todos los derechos reservados.
+
+        <br>
+
+        <button class="configurar"
+                id="configurarPrivacidad">
+            Preferencias de privacidad
+        </button>
     </footer>
 
 </main>
+
+<script>
+
+const ID_MEDICION = 'G-DHJXWX9P7Q';
+
+const CLAVE_PRIVACIDAD = 'tropicsalsa_analytics';
+
+let analyticsActivo = false;
+
+const aviso = document.getElementById(
+    'avisoPrivacidad'
+);
+
+function leerPreferencia() {
+    try {
+        return localStorage.getItem(CLAVE_PRIVACIDAD);
+    } catch (error) {
+        return null;
+    }
+}
+
+function guardarPreferencia(valor) {
+    try {
+        localStorage.setItem(CLAVE_PRIVACIDAD, valor);
+    } catch (error) {
+        // La página continúa funcionando.
+    }
+}
+
+function iniciarAnalytics() {
+
+    if (analyticsActivo) return;
+
+    analyticsActivo = true;
+
+    window['ga-disable-' + ID_MEDICION] = false;
+
+    window.dataLayer = window.dataLayer || [];
+
+    window.gtag = function() {
+        window.dataLayer.push(arguments);
+    };
+
+    gtag('js', new Date());
+
+    gtag('consent', 'default', {
+        analytics_storage: 'granted',
+        ad_storage: 'denied',
+        ad_user_data: 'denied',
+        ad_personalization: 'denied'
+    });
+
+    gtag('config', ID_MEDICION, {
+        send_page_view: true,
+        allow_google_signals: false,
+        allow_ad_personalization_signals: false
+    });
+
+    const script = document.createElement('script');
+
+    script.async = true;
+
+    script.src =
+        'https://www.googletagmanager.com/gtag/js?id='
+        + ID_MEDICION;
+
+    document.head.appendChild(script);
+}
+
+document.getElementById('aceptar')
+    .addEventListener('click', function() {
+
+        guardarPreferencia('aceptado');
+
+        aviso.hidden = true;
+
+        iniciarAnalytics();
+    });
+
+document.getElementById('rechazar')
+    .addEventListener('click', function() {
+
+        guardarPreferencia('rechazado');
+
+        window['ga-disable-' + ID_MEDICION] = true;
+
+        if (analyticsActivo) {
+
+            gtag('consent', 'update', {
+                analytics_storage: 'denied'
+            });
+
+            location.reload();
+
+        } else {
+
+            aviso.hidden = true;
+        }
+    });
+
+document.getElementById('configurarPrivacidad')
+    .addEventListener('click', function() {
+
+        aviso.hidden = false;
+
+        aviso.scrollIntoView({
+            behavior: 'smooth'
+        });
+    });
+
+document.getElementById('descargarApp')
+    .addEventListener('click', function() {
+
+        if (
+            analyticsActivo &&
+            typeof window.gtag === 'function'
+        ) {
+            gtag('event', 'descarga_apk', {
+                app_name: 'TropicSalsa',
+                plataforma: 'Android',
+                transport_type: 'beacon'
+            });
+        }
+    });
+
+const preferencia = leerPreferencia();
+
+if (preferencia === 'aceptado') {
+
+    iniciarAnalytics();
+
+} else if (preferencia === null) {
+
+    aviso.hidden = false;
+}
+
+</script>
 
 </body>
 </html>
